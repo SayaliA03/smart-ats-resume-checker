@@ -109,7 +109,7 @@ Double-click `static/index.html` directly.
 
 AI & Data Science | Python | Machine Learning | SQL | Data Analytics
 
-🔗 **GitHub:** [Sanket Sahane](https://github.com/SayaliA03)
+🔗 **GitHub:** [Sayali Awari](https://github.com/SayaliA03)
 
 
 
