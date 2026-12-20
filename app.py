@@ -12,6 +12,7 @@ from __future__ import annotations
 import base64
 import json
 import mimetypes
+import os
 import sys
 import threading
 import webbrowser
@@ -186,16 +187,21 @@ def create_server(host: str = "127.0.0.1", start_port: int = 5000) -> Tuple[Thre
 
 
 def main() -> None:
-    server, port = create_server()
-    url = f"http://127.0.0.1:{port}"
-    print("=" * 56)
-    print("  SmartATS — Resume Keyword & ATS Score Checker")
-    print(f"  Running at: {url}")
-    print("  Keep this window OPEN. Press Ctrl+C to stop.")
-    print("=" * 56)
-
-    # Open browser automatically after a short delay
-    threading.Timer(0.8, lambda: webbrowser.open(url)).start()
+    env_port = os.environ.get("PORT")
+    if env_port:
+        port = int(env_port)
+        server = ThreadingHTTPServer(("0.0.0.0", port), ATSRequestHandler)
+        print(f"SmartATS running on 0.0.0.0:{port}")
+    else:
+        server, port = create_server()
+        url = f"http://127.0.0.1:{port}"
+        print("=" * 56)
+        print("  SmartATS — Resume Keyword & ATS Score Checker")
+        print(f"  Running at: {url}")
+        print("  Keep this window OPEN. Press Ctrl+C to stop.")
+        print("=" * 56)
+        # Open browser automatically only in local mode
+        threading.Timer(0.8, lambda: webbrowser.open(url)).start()
 
     try:
         server.serve_forever()
