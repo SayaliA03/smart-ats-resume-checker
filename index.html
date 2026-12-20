@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmartATS — Resume Keyword &amp; ATS Score Checker</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">ATS</div>
+      <div>
+        <h1>Smart<span>ATS</span> Checker</h1>
+        <p>Python NLP · TF-IDF Cosine Similarity · Keyword Gap Analyzer</p>
+      </div>
+    </div>
+    <div id="engine-pill" class="status-pill">
+      <span class="dot"></span>
+      <span id="engine-label">Checking Python server…</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="preset-bar" aria-label="Quick demo presets">
+      <div class="preset-group">
+        <span class="preset-label">Optional Quick Demo:</span>
+        <button class="chip-btn" data-jd="python_ml">Python / ML Intern</button>
+        <button class="chip-btn" data-jd="frontend">Frontend Developer</button>
+        <button class="chip-btn" data-jd="data_analyst">Data Analyst</button>
+      </div>
+      <div class="preset-group">
+        <button class="chip-btn" id="btn-sample-resume">Load Sample Resume</button>
+        <button class="chip-btn" id="btn-clear-all">Clear</button>
+      </div>
+    </section>
+
+    <section class="input-grid">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">1. Upload Your Resume (PDF)</div>
+            <div class="card-sub">Upload your PDF resume directly — Python extracts the text automatically</div>
+          </div>
+        </div>
+
+        <input id="resume-file" type="file" accept=".pdf,application/pdf" hidden />
+
+        <label class="pdf-dropzone" id="pdf-dropzone" for="resume-file">
+          <div class="pdf-icon-wrap" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <polyline points="14 2 14 8 20 8" />
+              <path d="M12 18v-6" />
+              <path d="m9 15 3-3 3 3" />
+            </svg>
+          </div>
+          <h3>Drop your Resume PDF here</h3>
+          <p>or click to browse from your computer (supports Word, Google Docs, Canva &amp; Chrome Print-to-PDF files up to 10 MB)</p>
+          <div id="pdf-offline-hint" class="pdf-hint" style="display:none;">
+            Run <strong>start_ats.bat</strong> to enable accurate PDF extraction via Python.
+          </div>
+        </label>
+
+        <div class="pdf-file-card" id="pdf-file-card">
+          <div class="pdf-file-head">
+            <div class="pdf-badge" id="pdf-type-badge">PDF</div>
+            <div class="pdf-meta">
+              <div class="pdf-name" id="pdf-file-name">resume.pdf</div>
+              <div class="pdf-sub" id="pdf-file-sub">Ready for ATS analysis</div>
+            </div>
+          </div>
+
+          <div class="pdf-stats-row">
+            <div class="pdf-stat"><div class="k">Size</div><div class="v" id="pdf-stat-size">—</div></div>
+            <div class="pdf-stat"><div class="k">Pages</div><div class="v" id="pdf-stat-pages">—</div></div>
+            <div class="pdf-stat"><div class="k">Words</div><div class="v" id="pdf-stat-words">—</div></div>
+          </div>
+
+          <div class="pdf-actions">
+            <button type="button" class="chip-btn" id="btn-change-pdf">Change PDF</button>
+            <button type="button" class="chip-btn" id="btn-remove-pdf" style="color:#fda4af;border-color:rgba(244,63,94,0.35);">Remove</button>
+          </div>
+
+          <details class="pdf-preview" id="pdf-preview-wrap">
+            <summary>Preview extracted resume text</summary>
+            <pre id="pdf-preview-text"></pre>
+          </details>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">2. Target Company, Job Role &amp; Description</div>
+            <div class="card-sub">Enter your target job role &amp; paste the company's exact requirements</div>
+          </div>
+        </div>
+        <div class="meta-inputs">
+          <div class="field-group">
+            <label for="role-input">Target Job Role <span class="req">*</span></label>
+            <input id="role-input" class="text-input" type="text" placeholder="e.g., Python Developer, AI/ML Intern" />
+          </div>
+          <div class="field-group">
+            <label for="company-input">Company Name (Optional)</label>
+            <input id="company-input" class="text-input" type="text" placeholder="e.g., TCS, Infosys, Google" />
+          </div>
+        </div>
+        <div class="field-group" style="margin-bottom: 4px;">
+          <label for="jd-input">Company Job Description &amp; Requirements <span class="req">*</span></label>
+        </div>
+        <textarea id="jd-input" style="min-height: 222px;" placeholder="Paste the company's job description, required skills, and responsibilities here..."></textarea>
+      </div>
+    </section>
+
+    <div id="error-box" class="error-msg" role="alert"></div>
+
+    <div class="action-row">
+      <button id="btn-analyze" class="btn btn-primary" type="button">Analyze Resume Match</button>
+      <button id="btn-download" class="btn btn-ghost" type="button" style="display:none;">Download ATS Report</button>
+    </div>
+
+    <section id="results" class="results-section" aria-live="polite">
+      <div class="result-target-banner">
+        <div>
+          <div class="target-label">Tailored ATS Analysis For</div>
+          <div class="target-value" id="res-target-title">—</div>
+        </div>
+        <div id="role-match-pill" class="role-match-pill">Job Role Match: —</div>
+      </div>
+
+      <div class="summary-grid">
+        <div class="card ring-wrap">
+          <svg class="ring-svg" viewBox="0 0 140 140" role="img" aria-label="ATS Match Score">
+            <circle class="ring-bg" cx="70" cy="70" r="56" />
+            <circle id="ring-progress" class="ring-fg" cx="70" cy="70" r="56" stroke-dasharray="351.86" stroke-dashoffset="351.86" />
+            <text id="score-text" class="ring-score" x="70" y="69" text-anchor="middle" dominant-baseline="middle">0%</text>
+            <text class="ring-sub" x="70" y="95" text-anchor="middle">ATS SCORE</text>
+          </svg>
+          <span id="tier-badge" class="tier-badge tier-good">—</span>
+          <div class="card-sub" id="cosine-note" style="margin-top:8px;">TF-IDF Cosine: 0.00</div>
+        </div>
+
+        <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;">
+          <div>
+            <div class="card-head">
+              <div>
+                <div class="card-title">Score Breakdown</div>
+                <div class="card-sub">Weighted across 4 ATS evaluation dimensions</div>
+              </div>
+            </div>
+            <div class="bars-list">
+              <div>
+                <div class="bar-meta"><span>Keyword &amp; Skill Match</span><span class="pts" id="pts-kw">0 / 40</span></div>
+                <div class="bar-track"><div id="bar-kw" class="bar-fill" style="width:0%;background:#10b981;"></div></div>
+              </div>
+              <div>
+                <div class="bar-meta"><span>TF-IDF Semantic Similarity</span><span class="pts" id="pts-sim">0 / 25</span></div>
+                <div class="bar-track"><div id="bar-sim" class="bar-fill" style="width:0%;background:#38bdf8;"></div></div>
+              </div>
+              <div>
+                <div class="bar-meta"><span>Section Completeness &amp; Contact</span><span class="pts" id="pts-sec">0 / 20</span></div>
+                <div class="bar-track"><div id="bar-sec" class="bar-fill" style="width:0%;background:#818cf8;"></div></div>
+              </div>
+              <div>
+                <div class="bar-meta"><span>Impact Verbs &amp; Metrics</span><span class="pts" id="pts-imp">0 / 15</span></div>
+                <div class="bar-track"><div id="bar-imp" class="bar-fill" style="width:0%;background:#f59e0b;"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mini-stats">
+            <div class="mini-stat"><div class="k">Matched KW</div><div class="v" id="stat-matched" style="color:var(--green);">0</div></div>
+            <div class="mini-stat"><div class="k">Missing KW</div><div class="v" id="stat-missing" style="color:var(--red);">0</div></div>
+            <div class="mini-stat"><div class="k">Action Verbs</div><div class="v" id="stat-verbs">0</div></div>
+            <div class="mini-stat"><div class="k">Word Count</div><div class="v" id="stat-words">0</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="kw-grid">
+        <div class="card">
+          <div class="card-title" style="color:#6ee7b7;">Matched Keywords</div>
+          <div class="card-sub">Found in both your resume &amp; JD</div>
+          <div id="list-matched" class="pill-list"></div>
+        </div>
+        <div class="card">
+          <div class="card-title" style="color:#fda4af;">Missing Priority Keywords</div>
+          <div class="card-sub">Consider adding truthfully to improve match</div>
+          <div id="list-missing" class="pill-list"></div>
+        </div>
+        <div class="card">
+          <div class="card-title" style="color:#c7d2fe;">Bonus Tech Skills</div>
+          <div class="card-sub">Extra skills detected in your resume</div>
+          <div id="list-extra" class="pill-list"></div>
+        </div>
+      </div>
+
+      <div class="input-grid">
+        <div class="card">
+          <div class="card-title">Actionable Improvement Tips</div>
+          <div class="card-sub">Tailored suggestions to boost your ATS score</div>
+          <div id="tips-list" class="tips-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">ATS Section &amp; Contact Audit</div>
+          <div class="card-sub">Standard sections recruiters &amp; parsers expect</div>
+          <div id="audit-grid" class="checklist-grid"></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-head">
+          <div>
+            <div class="card-title">Resume Keyword Highlighter</div>
+            <div class="card-sub">Green highlights show JD terms matched directly inside your resume text</div>
+          </div>
+        </div>
+        <div id="highlight-box" class="highlight-box"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">Recent Scan History</div>
+            <div class="card-sub">Compare your score before &amp; after improving your resume</div>
+          </div>
+          <button class="chip-btn" id="btn-clear-history" type="button">Clear History</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr><th>Time</th><th>Company</th><th>Job Role</th><th>Score</th><th>Tier</th><th>Matched</th><th>Missing</th></tr>
+            </thead>
+            <tbody id="history-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    SmartATS Checker · Pure Python Standard Library (Zero pip install required) · Built for Placements, College Viva &amp; Resume Optimization
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
